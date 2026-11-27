@@ -16,7 +16,7 @@ const login = catchAsync(async (req, res) => {
     const result = await AuthServices.login(req.body);
     sendResponse(res, {
         statusCode: status.OK,
-        message: 'User logged in successfully',
+        message: 'Login successful',
         data: result,
     });
 });
