@@ -1,0 +1,14 @@
+{
+    "include": ["eslint.config.mts"],
+    "compilerOptions": {
+        "composite": true,
+        "emitDeclarationOnly": true,
+        "outDir": "./node_modules/.tmp/tsconfig-node",
+        "module": "esnext",
+        "target": "esnext",
+        "moduleResolution": "bundler",
+        "types": ["node"],
+        "strict": true,
+        "skipLibCheck": true
+    }
+}
