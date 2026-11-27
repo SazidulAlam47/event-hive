@@ -2,6 +2,7 @@
 import { Server } from 'http';
 import app from './app';
 import env from './config/env';
+import initDb from './config/db';
 
 const port = Number(env.port);
 
@@ -9,7 +10,7 @@ let server: Server;
 
 async function main() {
     try {
-        /// connect to database
+        await initDb();
 
         server = app.listen(port, () => {
             console.log('Event Hive Server is listening on port', port);
