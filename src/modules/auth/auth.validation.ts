@@ -8,6 +8,12 @@ const register = z.object({
     role: z.enum(UserRoles).default('attendee'),
 });
 
+const login = z.object({
+    email: z.email(),
+    password: z.string().min(1),
+});
+
 export const AuthValidations = {
     register,
+    login,
 };

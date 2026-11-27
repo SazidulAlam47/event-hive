@@ -12,6 +12,16 @@ const register = catchAsync(async (req, res) => {
     });
 });
 
+const login = catchAsync(async (req, res) => {
+    const result = await AuthServices.login(req.body);
+    sendResponse(res, {
+        statusCode: status.OK,
+        message: 'User logged in successfully',
+        data: result,
+    });
+});
+
 export const AuthControllers = {
     register,
+    login,
 };

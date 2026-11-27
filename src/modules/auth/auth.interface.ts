@@ -13,3 +13,5 @@ export type TJwtCustomPayload = {
 export type TDecodedUser = TJwtCustomPayload & JwtPayload;
 
 export type TUser = z.infer<typeof AuthValidations.register>;
+
+export type TLoginPayload = z.infer<typeof AuthValidations.login>;
