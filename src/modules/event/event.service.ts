@@ -57,13 +57,19 @@ const getAllEvents = async ({ search }: { search?: string }) => {
     return eventsQuery.rows;
 };
 
-const getEventById = async (eventId: number) => {
+const getEventById = async (eventIdString: string) => {
+    const eventIdNum = parseInt(eventIdString);
+
+    if (isNaN(eventIdNum)) {
+        throw new ApiError(status.BAD_REQUEST, 'Invalid event ID');
+    }
+
     const eventQuery = await pool.query(
         `
             SELECT * FROM events
             WHERE id = $1
         `,
-        [eventId],
+        [eventIdNum],
     );
 
     if (!eventQuery.rowCount) {

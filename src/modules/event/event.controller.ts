@@ -22,7 +22,7 @@ const getAllEvents = catchAsync(async (req, res) => {
 });
 
 const getEventById = catchAsync(async (req, res) => {
-    const result = await EventServices.getEventById(Number(req.params.id));
+    const result = await EventServices.getEventById(req.params.id as string);
     sendResponse(res, {
         statusCode: status.OK,
         message: 'Event retrieved successfully',
