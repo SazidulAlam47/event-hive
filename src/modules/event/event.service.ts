@@ -70,7 +70,23 @@ const getEventById = async (eventId: number) => {
         throw new ApiError(status.NOT_FOUND, 'Event not found');
     }
 
-    return eventQuery.rows[0];
+    const event = eventQuery.rows[0];
+
+    const userQuery = await pool.query(
+        `
+            SELECT id, email, name FROM users
+            WHERE id = $1
+        `,
+        [event.organizer_id],
+    );
+
+    if (!userQuery.rowCount) {
+        throw new ApiError(status.NOT_FOUND, 'Organizer not found');
+    }
+
+    const organizer = userQuery.rows[0];
+
+    return { ...event, organizer };
 };
 
 export const EventServices = {
