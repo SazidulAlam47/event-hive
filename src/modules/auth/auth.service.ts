@@ -1,15 +1,19 @@
 import status from 'http-status';
 import { pool } from '../../config/db';
 import ApiError from '../../errors/ApiError';
-import type { TJwtCustomPayload, TLoginPayload, TUser } from './auth.interface';
+import type {
+    TJwtCustomPayload,
+    TLoginPayload,
+    TRegisterPayload,
+} from './auth.interface';
 import { comparePassword, hashPassword } from '../../utils/bcrypt';
 import { createToken } from '../../utils/token';
 import type { Secret } from 'jsonwebtoken';
 import type ms from 'ms';
 import env from '../../config/env';
 
-const register = async (payload: TUser) => {
-    const user = await pool.query(
+const register = async (payload: TRegisterPayload) => {
+    const userQuery = await pool.query(
         `
             SELECT * FROM users
             WHERE email = $1
@@ -17,18 +21,11 @@ const register = async (payload: TUser) => {
         [payload.email],
     );
 
-    if (user.rowCount) {
+    if (userQuery.rowCount) {
         throw new ApiError(status.CONFLICT, 'This Email is Already registered');
     }
 
     const hashedPassword = await hashPassword(payload.password);
-
-    const newUserData = {
-        name: payload.name,
-        email: payload.email,
-        password: hashedPassword,
-        role: payload.role,
-    };
 
     const newUserQuery = await pool.query(
         `
@@ -36,12 +33,7 @@ const register = async (payload: TUser) => {
             VALUES ($1, $2, $3, $4) 
             RETURNING *
         `,
-        [
-            newUserData.name,
-            newUserData.email,
-            newUserData.password,
-            newUserData.role,
-        ],
+        [payload.name, payload.email, hashedPassword, payload.role],
     );
 
     if (!newUserQuery.rowCount) {

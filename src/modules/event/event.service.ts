@@ -1,0 +1,42 @@
+import status from 'http-status';
+import { pool } from '../../config/db';
+import ApiError from '../../errors/ApiError';
+import type { TDecodedUser } from '../auth/auth.interface';
+import type { TCreateEventPayload } from './event.interface';
+
+const createEvent = async (
+    payload: TCreateEventPayload,
+    decodedUser: TDecodedUser,
+) => {
+    const newEventQuery = await pool.query(
+        `
+            INSERT INTO events (title, description, date, location, total_seats, available_seats, price, category, organizer_id) 
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) 
+            RETURNING *
+        `,
+        [
+            payload.title,
+            payload.description,
+            payload.date,
+            payload.location,
+            payload.total_seats,
+            payload.total_seats,
+            payload.price,
+            payload.category,
+            decodedUser.id,
+        ],
+    );
+
+    if (!newEventQuery.rowCount) {
+        throw new ApiError(
+            status.INTERNAL_SERVER_ERROR,
+            'Failed to create event',
+        );
+    }
+
+    return newEventQuery.rows[0];
+};
+
+export const EventServices = {
+    createEvent,
+};
