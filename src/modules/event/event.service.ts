@@ -57,7 +57,24 @@ const getAllEvents = async ({ search }: { search?: string }) => {
     return eventsQuery.rows;
 };
 
+const getEventById = async (eventId: number) => {
+    const eventQuery = await pool.query(
+        `
+            SELECT * FROM events
+            WHERE id = $1
+        `,
+        [eventId],
+    );
+
+    if (!eventQuery.rowCount) {
+        throw new ApiError(status.NOT_FOUND, 'Event not found');
+    }
+
+    return eventQuery.rows[0];
+};
+
 export const EventServices = {
     createEvent,
     getAllEvents,
+    getEventById,
 };

@@ -7,6 +7,7 @@ import auth from '../../middleware/auth.middleware';
 const router = Router();
 
 router.get('/', EventControllers.getAllEvents);
+router.get('/:id', EventControllers.getEventById);
 
 router.post(
     '/',
