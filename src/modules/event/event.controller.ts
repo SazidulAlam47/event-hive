@@ -30,8 +30,22 @@ const getEventById = catchAsync(async (req, res) => {
     });
 });
 
+const updateEvent = catchAsync(async (req, res) => {
+    const result = await EventServices.updateEvent(
+        req.params.id as string,
+        req.body,
+        req.user,
+    );
+    sendResponse(res, {
+        statusCode: status.OK,
+        message: 'Event updated successfully',
+        data: result,
+    });
+});
+
 export const EventControllers = {
     createEvent,
     getAllEvents,
     getEventById,
+    updateEvent,
 };

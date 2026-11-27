@@ -16,4 +16,11 @@ router.post(
     EventControllers.createEvent,
 );
 
+router.patch(
+    '/:id',
+    auth('organizer'),
+    validateRequest(EventValidations.updateEvent),
+    EventControllers.updateEvent,
+);
+
 export const EventRouters: Router = router;

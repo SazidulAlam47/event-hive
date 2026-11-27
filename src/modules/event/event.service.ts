@@ -2,7 +2,10 @@ import status from 'http-status';
 import { pool } from '../../config/db';
 import ApiError from '../../errors/ApiError';
 import type { TDecodedUser } from '../auth/auth.interface';
-import type { TCreateEventPayload } from './event.interface';
+import type {
+    TCreateEventPayload,
+    TUpdateEventPayload,
+} from './event.interface';
 
 const createEvent = async (
     payload: TCreateEventPayload,
@@ -57,10 +60,9 @@ const getAllEvents = async ({ search }: { search?: string }) => {
     return eventsQuery.rows;
 };
 
-const getEventById = async (eventIdString: string) => {
-    const eventIdNum = parseInt(eventIdString);
-
-    if (isNaN(eventIdNum)) {
+const getEventById = async (eventIdStr: string) => {
+    const eventIdNum = Number(eventIdStr);
+    if (!Number.isInteger(eventIdNum) || eventIdNum <= 0) {
         throw new ApiError(status.BAD_REQUEST, 'Invalid event ID');
     }
 
@@ -95,8 +97,92 @@ const getEventById = async (eventIdString: string) => {
     return { ...event, organizer };
 };
 
+const updateEvent = async (
+    eventIdStr: string,
+    payload: TUpdateEventPayload,
+    decodedUser: TDecodedUser,
+) => {
+    const eventIdNum = Number(eventIdStr);
+    if (!Number.isInteger(eventIdNum) || eventIdNum <= 0) {
+        throw new ApiError(status.BAD_REQUEST, 'Invalid event ID');
+    }
+
+    const existingEventQuery = await pool.query(
+        `
+            SELECT * FROM events 
+            WHERE id = $1
+        `,
+        [eventIdNum],
+    );
+
+    if (!existingEventQuery.rowCount) {
+        throw new ApiError(status.NOT_FOUND, 'Event not found');
+    }
+
+    if (existingEventQuery.rows[0].organizer_id !== decodedUser.id) {
+        throw new ApiError(status.FORBIDDEN, 'Forbidden access');
+    }
+
+    let available_seats: number | undefined;
+    if (payload.total_seats) {
+        const bookingQuery = await pool.query(
+            `
+                SELECT SUM(tickets_booked) as total_booked
+                FROM bookings
+                WHERE event_id = $1 AND status = 'confirmed'
+            `,
+            [eventIdNum],
+        );
+        available_seats =
+            payload.total_seats - (bookingQuery.rows[0].total_booked || 0);
+
+        if (available_seats < 0) {
+            throw new ApiError(
+                status.BAD_REQUEST,
+                'Total seats cannot be less than the number of already booked tickets',
+            );
+        }
+    }
+
+    const updateQuery = await pool.query(
+        `
+            UPDATE events
+            SET 
+                title = COALESCE($1, title), 
+                description = COALESCE($2, description), 
+                category = COALESCE($3, category), 
+                date = COALESCE($4, date), 
+                location = COALESCE($5, location), 
+                total_seats = COALESCE($6, total_seats),
+                available_seats = COALESCE($7, available_seats),
+                price = COALESCE($8, price),
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $9
+            RETURNING *
+        `,
+        [
+            payload.title,
+            payload.description,
+            payload.category,
+            payload.date,
+            payload.location,
+            payload.total_seats,
+            available_seats,
+            payload.price,
+            eventIdNum,
+        ],
+    );
+
+    if (!updateQuery.rowCount) {
+        throw new ApiError(status.NOT_FOUND, 'Event not found');
+    }
+
+    return updateQuery.rows[0];
+};
+
 export const EventServices = {
     createEvent,
     getAllEvents,
     getEventById,
+    updateEvent,
 };

@@ -10,6 +10,16 @@ const createEvent = z.object({
     price: z.number().nonnegative(),
 });
 
+const updateEvent = createEvent
+    .partial()
+    .refine(
+        (data) => Object.values(data).some((value) => value !== undefined),
+        {
+            message: 'At least one field must be provided for update',
+        },
+    );
+
 export const EventValidations = {
     createEvent,
+    updateEvent,
 };
