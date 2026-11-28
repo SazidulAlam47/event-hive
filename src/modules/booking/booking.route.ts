@@ -15,4 +15,6 @@ router.post(
     BookingControllers.createBooking,
 );
 
+router.patch('/:id/cancel', auth(), BookingControllers.cancelBooking);
+
 export const BookingRouters: Router = router;
