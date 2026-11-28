@@ -78,6 +78,18 @@ const createBooking = async (
     return bookingQuery.rows[0];
 };
 
+const getUserBookings = async (decodedUser: TDecodedUser) => {
+    const bookingsQuery = await pool.query(
+        `
+            SELECT * FROM bookings
+            WHERE attendee_id = $1
+        `,
+        [decodedUser.id],
+    );
+    return bookingsQuery.rows;
+};
+
 export const BookingServices = {
     createBooking,
+    getUserBookings,
 };

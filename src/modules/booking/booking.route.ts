@@ -6,6 +6,8 @@ import { BookingControllers } from './booking.controller';
 
 const router = Router();
 
+router.get('/', auth(), BookingControllers.getUserBookings);
+
 router.post(
     '/',
     auth('organizer', 'attendee'),

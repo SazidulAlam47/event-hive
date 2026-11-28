@@ -12,6 +12,16 @@ const createBooking = catchAsync(async (req, res) => {
     });
 });
 
+const getUserBookings = catchAsync(async (req, res) => {
+    const result = await BookingServices.getUserBookings(req.user);
+    sendResponse(res, {
+        statusCode: status.OK,
+        message: 'Bookings retrieved successfully',
+        data: result,
+    });
+});
+
 export const BookingControllers = {
     createBooking,
+    getUserBookings,
 };
