@@ -180,9 +180,47 @@ const updateEvent = async (
     return updateQuery.rows[0];
 };
 
+const deleteEvent = async (eventIdStr: string, decodedUser: TDecodedUser) => {
+    const eventIdNum = Number(eventIdStr);
+    if (!Number.isInteger(eventIdNum) || eventIdNum <= 0) {
+        throw new ApiError(status.BAD_REQUEST, 'Invalid event ID');
+    }
+
+    const existingEventQuery = await pool.query(
+        `
+            SELECT * FROM events 
+            WHERE id = $1
+        `,
+        [eventIdNum],
+    );
+
+    if (!existingEventQuery.rowCount) {
+        throw new ApiError(status.NOT_FOUND, 'Event not found');
+    }
+
+    if (existingEventQuery.rows[0].organizer_id !== decodedUser.id) {
+        throw new ApiError(status.FORBIDDEN, 'Forbidden access');
+    }
+
+    const deleteQuery = await pool.query(
+        `
+            DELETE FROM events
+            WHERE id = $1
+        `,
+        [eventIdNum],
+    );
+
+    if (!deleteQuery.rowCount) {
+        throw new ApiError(status.NOT_FOUND, 'Event not found');
+    }
+
+    return null;
+};
+
 export const EventServices = {
     createEvent,
     getAllEvents,
     getEventById,
     updateEvent,
+    deleteEvent,
 };

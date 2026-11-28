@@ -60,7 +60,7 @@ const login = async (payload: TLoginPayload) => {
     );
 
     if (!userQuery.rowCount) {
-        throw new ApiError(status.NOT_FOUND, 'This email is not registered');
+        throw new ApiError(status.UNAUTHORIZED, 'Invalid email or password');
     }
 
     const user = userQuery.rows[0];
@@ -71,7 +71,7 @@ const login = async (payload: TLoginPayload) => {
     );
 
     if (!isCorrectPassword) {
-        throw new ApiError(status.UNAUTHORIZED, 'Wrong password');
+        throw new ApiError(status.UNAUTHORIZED, 'Invalid email or password');
     }
 
     const jwtPayload: TJwtCustomPayload = {
