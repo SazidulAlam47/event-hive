@@ -79,26 +79,6 @@ const createBooking = async (
 };
 
 const getUserBookings = async (decodedUser: TDecodedUser) => {
-    /*
-
-    Sample Response:
-      [
-    {
-      "id": 1,
-      "event": {
-        "id": 1,
-        "title": "TypeScript Masterclass",
-        "date": "2026-12-10T10:00:00.000Z",
-        "location": "Dhaka Tech Hub"
-      },
-      "tickets_booked": 2,
-      "total_price": "3000.00",
-      "status": "confirmed",
-      "created_at": "2026-11-15T11:15:00.000Z"
-    }
-  ]
-     */
-
     const bookingsQuery = await pool.query(
         `
             SELECT id, event_id, tickets_booked, total_price, status, created_at FROM bookings
