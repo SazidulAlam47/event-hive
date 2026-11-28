@@ -5,6 +5,7 @@ import type {
     TJwtCustomPayload,
     TLoginPayload,
     TRegisterPayload,
+    TUser,
 } from './auth.interface';
 import { comparePassword, hashPassword } from '../../utils/bcrypt';
 import { createToken } from '../../utils/token';
@@ -63,7 +64,7 @@ const login = async (payload: TLoginPayload) => {
         throw new ApiError(status.UNAUTHORIZED, 'Invalid email or password');
     }
 
-    const user = userQuery.rows[0];
+    const user: TUser = userQuery.rows[0];
 
     const isCorrectPassword = await comparePassword(
         payload.password,
@@ -85,11 +86,15 @@ const login = async (payload: TLoginPayload) => {
         env.jwt.expiresIn as ms.StringValue,
     );
 
-    delete user.password;
-    delete user.created_at;
-    delete user.updated_at;
-
-    return { token, user };
+    return {
+        token,
+        user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+        },
+    };
 };
 
 export const AuthServices = {

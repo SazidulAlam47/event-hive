@@ -11,7 +11,7 @@ const globalErrorHandler: ErrorRequestHandler = (err, req, res, next) => {
     const error = err;
 
     if (err instanceof ZodError) {
-        statusCode = status.UNPROCESSABLE_ENTITY;
+        statusCode = status.BAD_REQUEST;
         message = formatZodErrorMessage(err);
     }
 

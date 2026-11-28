@@ -4,6 +4,7 @@ import ApiError from '../../errors/ApiError';
 import type { TDecodedUser } from '../auth/auth.interface';
 import type {
     TCreateEventPayload,
+    TEvent,
     TUpdateEventPayload,
 } from './event.interface';
 
@@ -78,7 +79,7 @@ const getEventById = async (eventIdStr: string) => {
         throw new ApiError(status.NOT_FOUND, 'Event not found');
     }
 
-    const event = eventQuery.rows[0];
+    const event: TEvent = eventQuery.rows[0];
 
     const userQuery = await pool.query(
         `
