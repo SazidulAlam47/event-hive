@@ -1,6 +1,6 @@
 import status from 'http-status';
 import { pool } from '../../config/db';
-import ApiError from '../../errors/ApiError';
+import AppError from '../../errors/AppError';
 import type { TDecodedUser } from '../auth/auth.interface';
 import type { TBooking, TCreateBookingPayload } from './booking.interface';
 import type { TEvent } from '../event/event.interface';
@@ -18,27 +18,27 @@ const createBooking = async (
     );
 
     if (!eventQuery.rowCount) {
-        throw new ApiError(status.NOT_FOUND, 'Event not found');
+        throw new AppError(status.NOT_FOUND, 'Event not found');
     }
 
     const event: TEvent = eventQuery.rows[0];
 
     if (event.organizer_id === decodedUser.id) {
-        throw new ApiError(
+        throw new AppError(
             status.FORBIDDEN,
             'Organizers cannot book tickets for their own events',
         );
     }
 
     if (event.date < new Date()) {
-        throw new ApiError(
+        throw new AppError(
             status.BAD_REQUEST,
             'Cannot book tickets for past events',
         );
     }
 
     if (payload.tickets_booked > event.available_seats) {
-        throw new ApiError(
+        throw new AppError(
             status.BAD_REQUEST,
             'Not enough tickets available for booking',
         );
@@ -83,7 +83,7 @@ const getUserBookings = async (decodedUser: TDecodedUser) => {
         `
             SELECT id, event_id, tickets_booked, total_price, status, created_at FROM bookings
             WHERE attendee_id = $1
-            ORDER BY created_at DESC
+            ORDER BY created_at DESC, id DESC
         `,
         [decodedUser.id],
     );
@@ -116,7 +116,7 @@ const cancelBooking = async (
 ) => {
     const bookingIdNum = Number(bookingIdStr);
     if (!Number.isInteger(bookingIdNum) || bookingIdNum <= 0) {
-        throw new ApiError(status.BAD_REQUEST, 'Invalid booking ID');
+        throw new AppError(status.BAD_REQUEST, 'Invalid booking ID');
     }
 
     const bookingQuery = await pool.query(
@@ -128,20 +128,20 @@ const cancelBooking = async (
     );
 
     if (!bookingQuery.rowCount) {
-        throw new ApiError(status.NOT_FOUND, 'Booking not found');
+        throw new AppError(status.NOT_FOUND, 'Booking not found');
     }
 
     const booking: TBooking = bookingQuery.rows[0];
 
     if (booking.attendee_id !== decodedUser.id) {
-        throw new ApiError(
+        throw new AppError(
             status.FORBIDDEN,
             'You are not authorized to cancel this booking',
         );
     }
 
     if (booking.status === 'cancelled') {
-        throw new ApiError(status.CONFLICT, 'Booking is already cancelled');
+        throw new AppError(status.CONFLICT, 'Booking is already cancelled');
     }
 
     const eventQuery = await pool.query(
@@ -153,13 +153,13 @@ const cancelBooking = async (
     );
 
     if (!eventQuery.rowCount) {
-        throw new ApiError(status.NOT_FOUND, 'Event not found');
+        throw new AppError(status.NOT_FOUND, 'Event not found');
     }
 
     const event: TEvent = eventQuery.rows[0];
 
     if (event.date < new Date()) {
-        throw new ApiError(
+        throw new AppError(
             status.BAD_REQUEST,
             'A booking cannot be cancelled after the event has started',
         );

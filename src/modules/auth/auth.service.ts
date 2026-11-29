@@ -1,6 +1,6 @@
 import status from 'http-status';
 import { pool } from '../../config/db';
-import ApiError from '../../errors/ApiError';
+import AppError from '../../errors/AppError';
 import type {
     TJwtCustomPayload,
     TLoginPayload,
@@ -23,7 +23,7 @@ const register = async (payload: TRegisterPayload) => {
     );
 
     if (userQuery.rowCount) {
-        throw new ApiError(status.CONFLICT, 'This Email is Already registered');
+        throw new AppError(status.CONFLICT, 'This Email is Already registered');
     }
 
     const hashedPassword = await hashPassword(payload.password);
@@ -38,7 +38,7 @@ const register = async (payload: TRegisterPayload) => {
     );
 
     if (!newUserQuery.rowCount) {
-        throw new ApiError(
+        throw new AppError(
             status.INTERNAL_SERVER_ERROR,
             'Failed to register user',
         );
@@ -61,7 +61,7 @@ const login = async (payload: TLoginPayload) => {
     );
 
     if (!userQuery.rowCount) {
-        throw new ApiError(status.UNAUTHORIZED, 'Invalid email or password');
+        throw new AppError(status.UNAUTHORIZED, 'Invalid email or password');
     }
 
     const user: TUser = userQuery.rows[0];
@@ -72,7 +72,7 @@ const login = async (payload: TLoginPayload) => {
     );
 
     if (!isCorrectPassword) {
-        throw new ApiError(status.UNAUTHORIZED, 'Invalid email or password');
+        throw new AppError(status.UNAUTHORIZED, 'Invalid email or password');
     }
 
     const jwtPayload: TJwtCustomPayload = {

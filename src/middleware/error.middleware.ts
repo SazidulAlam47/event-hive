@@ -4,7 +4,7 @@
 import type { ErrorRequestHandler } from 'express';
 import status from 'http-status';
 import { ZodError } from 'zod';
-import ApiError from '../errors/ApiError';
+import AppError from '../errors/AppError';
 import formatZodErrorMessage, {
     type TErrorDetail,
 } from '../utils/formatZodErrorMessage';
@@ -18,7 +18,7 @@ const globalErrorHandler: ErrorRequestHandler = (err, req, res, next) => {
         statusCode = status.BAD_REQUEST;
         message = 'Validation Error';
         errors = formatZodErrorMessage(err);
-    } else if (err instanceof ApiError) {
+    } else if (err instanceof AppError) {
         statusCode = err.statusCode;
         message = err.message;
     } else {

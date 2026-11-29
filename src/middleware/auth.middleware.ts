@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import status from 'http-status';
 import catchAsync from '../utils/catchAsync';
-import ApiError from '../errors/ApiError';
+import AppError from '../errors/AppError';
 import { verifyToken } from '../utils/token';
 import env from '../config/env';
 import { pool } from '../config/db';
@@ -12,7 +12,7 @@ const auth = (...requiredRoles: TUserRole[]) => {
         async (req: Request, res: Response, next: NextFunction) => {
             const authHeader = req.headers.authorization;
             if (!authHeader) {
-                throw new ApiError(
+                throw new AppError(
                     status.UNAUTHORIZED,
                     'You are not authorized',
                 );
@@ -23,7 +23,7 @@ const auth = (...requiredRoles: TUserRole[]) => {
                 : authHeader;
 
             if (!token) {
-                throw new ApiError(
+                throw new AppError(
                     status.UNAUTHORIZED,
                     'You are not authorized',
                 );
@@ -41,14 +41,14 @@ const auth = (...requiredRoles: TUserRole[]) => {
             );
 
             if (!user.rowCount) {
-                throw new ApiError(
+                throw new AppError(
                     status.UNAUTHORIZED,
                     'You are not authorized',
                 );
             }
 
             if (requiredRoles.length && !requiredRoles.includes(role)) {
-                throw new ApiError(status.FORBIDDEN, 'Forbidden access');
+                throw new AppError(status.FORBIDDEN, 'Forbidden access');
             }
 
             req.user = decoded;

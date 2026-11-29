@@ -1,6 +1,6 @@
 import status from 'http-status';
 import { pool } from '../../config/db';
-import ApiError from '../../errors/ApiError';
+import AppError from '../../errors/AppError';
 import type { TDecodedUser } from '../auth/auth.interface';
 import type {
     TCreateEventPayload,
@@ -32,7 +32,7 @@ const createEvent = async (
     );
 
     if (!newEventQuery.rowCount) {
-        throw new ApiError(
+        throw new AppError(
             status.INTERNAL_SERVER_ERROR,
             'Failed to create event',
         );
@@ -42,20 +42,21 @@ const createEvent = async (
 };
 
 const getAllEvents = async ({ search }: { search?: string }) => {
-    if (search) {
+    const trimmedSearch = search?.trim();
+    if (trimmedSearch) {
         const eventsQuery = await pool.query(
             `
             SELECT * FROM events
             WHERE title ILIKE $1 OR description ILIKE $1
-            ORDER BY created_at DESC
+            ORDER BY created_at DESC, id DESC
         `,
-            [`%${search}%`],
+            [`%${trimmedSearch}%`],
         );
         return eventsQuery.rows;
     }
     const eventsQuery = await pool.query(`
         SELECT * FROM events
-        ORDER BY created_at DESC
+        ORDER BY created_at DESC, id DESC
     `);
 
     return eventsQuery.rows;
@@ -64,7 +65,7 @@ const getAllEvents = async ({ search }: { search?: string }) => {
 const getEventById = async (eventIdStr: string) => {
     const eventIdNum = Number(eventIdStr);
     if (!Number.isInteger(eventIdNum) || eventIdNum <= 0) {
-        throw new ApiError(status.BAD_REQUEST, 'Invalid event ID');
+        throw new AppError(status.BAD_REQUEST, 'Invalid event ID');
     }
 
     const eventQuery = await pool.query(
@@ -76,7 +77,7 @@ const getEventById = async (eventIdStr: string) => {
     );
 
     if (!eventQuery.rowCount) {
-        throw new ApiError(status.NOT_FOUND, 'Event not found');
+        throw new AppError(status.NOT_FOUND, 'Event not found');
     }
 
     const event: TEvent = eventQuery.rows[0];
@@ -90,7 +91,7 @@ const getEventById = async (eventIdStr: string) => {
     );
 
     if (!userQuery.rowCount) {
-        throw new ApiError(status.NOT_FOUND, 'Organizer not found');
+        throw new AppError(status.NOT_FOUND, 'Organizer not found');
     }
 
     const organizer = userQuery.rows[0];
@@ -105,7 +106,7 @@ const updateEvent = async (
 ) => {
     const eventIdNum = Number(eventIdStr);
     if (!Number.isInteger(eventIdNum) || eventIdNum <= 0) {
-        throw new ApiError(status.BAD_REQUEST, 'Invalid event ID');
+        throw new AppError(status.BAD_REQUEST, 'Invalid event ID');
     }
 
     const existingEventQuery = await pool.query(
@@ -117,16 +118,18 @@ const updateEvent = async (
     );
 
     if (!existingEventQuery.rowCount) {
-        throw new ApiError(status.NOT_FOUND, 'Event not found');
+        throw new AppError(status.NOT_FOUND, 'Event not found');
     }
 
-    if (existingEventQuery.rows[0].organizer_id !== decodedUser.id) {
-        throw new ApiError(status.FORBIDDEN, 'Forbidden access');
+    const event: TEvent = existingEventQuery.rows[0];
+
+    if (event.organizer_id !== decodedUser.id) {
+        throw new AppError(status.FORBIDDEN, 'Forbidden access');
     }
 
     let available_seats: number | undefined;
     if (payload.total_seats) {
-        const bookingQuery = await pool.query(
+        const totalBookedQuery = await pool.query(
             `
                 SELECT SUM(tickets_booked) as total_booked
                 FROM bookings
@@ -134,11 +137,12 @@ const updateEvent = async (
             `,
             [eventIdNum],
         );
-        available_seats =
-            payload.total_seats - (bookingQuery.rows[0].total_booked || 0);
+
+        const totalBooked = Number(totalBookedQuery.rows[0]?.total_booked ?? 0);
+        available_seats = payload.total_seats - totalBooked;
 
         if (available_seats < 0) {
-            throw new ApiError(
+            throw new AppError(
                 status.BAD_REQUEST,
                 'Total seats cannot be less than the number of already booked tickets',
             );
@@ -175,7 +179,7 @@ const updateEvent = async (
     );
 
     if (!updateQuery.rowCount) {
-        throw new ApiError(status.NOT_FOUND, 'Event not found');
+        throw new AppError(status.NOT_FOUND, 'Event not found');
     }
 
     return updateQuery.rows[0];
@@ -184,7 +188,7 @@ const updateEvent = async (
 const deleteEvent = async (eventIdStr: string, decodedUser: TDecodedUser) => {
     const eventIdNum = Number(eventIdStr);
     if (!Number.isInteger(eventIdNum) || eventIdNum <= 0) {
-        throw new ApiError(status.BAD_REQUEST, 'Invalid event ID');
+        throw new AppError(status.BAD_REQUEST, 'Invalid event ID');
     }
 
     const existingEventQuery = await pool.query(
@@ -196,11 +200,11 @@ const deleteEvent = async (eventIdStr: string, decodedUser: TDecodedUser) => {
     );
 
     if (!existingEventQuery.rowCount) {
-        throw new ApiError(status.NOT_FOUND, 'Event not found');
+        throw new AppError(status.NOT_FOUND, 'Event not found');
     }
 
     if (existingEventQuery.rows[0].organizer_id !== decodedUser.id) {
-        throw new ApiError(status.FORBIDDEN, 'Forbidden access');
+        throw new AppError(status.FORBIDDEN, 'Forbidden access');
     }
 
     const bookingQuery = await pool.query(
@@ -212,7 +216,7 @@ const deleteEvent = async (eventIdStr: string, decodedUser: TDecodedUser) => {
     );
 
     if (bookingQuery.rowCount) {
-        throw new ApiError(
+        throw new AppError(
             status.BAD_REQUEST,
             'Cannot delete event with existing bookings',
         );
@@ -227,7 +231,7 @@ const deleteEvent = async (eventIdStr: string, decodedUser: TDecodedUser) => {
     );
 
     if (!deleteQuery.rowCount) {
-        throw new ApiError(status.NOT_FOUND, 'Event not found');
+        throw new AppError(status.NOT_FOUND, 'Event not found');
     }
 
     return null;
