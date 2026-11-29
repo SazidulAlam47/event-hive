@@ -206,7 +206,7 @@ const deleteEvent = async (eventIdStr: string, decodedUser: TDecodedUser) => {
     const bookingQuery = await pool.query(
         `
             SELECT * FROM bookings
-            WHERE event_id = $1
+            WHERE event_id = $1 AND status = 'confirmed'
         `,
         [eventIdNum],
     );
