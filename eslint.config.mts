@@ -22,7 +22,7 @@ export default defineConfig([
     },
     ...tseslint.configs.recommended,
     {
-        files: ['**/*.{ts,mts,cts}'],
+        files: ['src/**/*.{ts,mts,cts}'],
         languageOptions: {
             parserOptions: {
                 tsconfigRootDir: __dirname,
@@ -41,6 +41,6 @@ export default defineConfig([
         },
     },
     {
-        ignores: ['node_modules/*'],
+        ignores: ['node_modules/**', 'dist/**'],
     },
 ]);
