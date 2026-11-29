@@ -203,6 +203,21 @@ const deleteEvent = async (eventIdStr: string, decodedUser: TDecodedUser) => {
         throw new ApiError(status.FORBIDDEN, 'Forbidden access');
     }
 
+    const bookingQuery = await pool.query(
+        `
+            SELECT * FROM bookings
+            WHERE event_id = $1
+        `,
+        [eventIdNum],
+    );
+
+    if (bookingQuery.rowCount) {
+        throw new ApiError(
+            status.BAD_REQUEST,
+            'Cannot delete event with existing bookings',
+        );
+    }
+
     const deleteQuery = await pool.query(
         `
             DELETE FROM events

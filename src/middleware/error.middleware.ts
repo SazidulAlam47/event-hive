@@ -1,24 +1,34 @@
+/* eslint-disable no-console */
 /* eslint-disable no-unused-vars */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import type { ErrorRequestHandler } from 'express';
 import status from 'http-status';
 import { ZodError } from 'zod';
-import formatZodErrorMessage from '../utils/formatZodErrorMessage';
+import ApiError from '../errors/ApiError';
+import formatZodErrorMessage, {
+    type TErrorDetail,
+} from '../utils/formatZodErrorMessage';
 
 const globalErrorHandler: ErrorRequestHandler = (err, req, res, next) => {
-    let statusCode: number = err?.statusCode || status.INTERNAL_SERVER_ERROR;
-    let message: string = err?.message || 'Something went wrong';
-    const error = err;
+    let statusCode: number = status.INTERNAL_SERVER_ERROR;
+    let message = 'Something went wrong';
+    let errors: TErrorDetail[] | undefined;
 
     if (err instanceof ZodError) {
         statusCode = status.BAD_REQUEST;
-        message = formatZodErrorMessage(err);
+        message = 'Validation Error';
+        errors = formatZodErrorMessage(err);
+    } else if (err instanceof ApiError) {
+        statusCode = err.statusCode;
+        message = err.message;
+    } else {
+        console.error(err);
     }
 
     res.status(statusCode).json({
         success: false,
         message,
-        error,
+        errors,
     });
 };
 

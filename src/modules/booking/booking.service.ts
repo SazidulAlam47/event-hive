@@ -83,6 +83,7 @@ const getUserBookings = async (decodedUser: TDecodedUser) => {
         `
             SELECT id, event_id, tickets_booked, total_price, status, created_at FROM bookings
             WHERE attendee_id = $1
+            ORDER BY created_at DESC
         `,
         [decodedUser.id],
     );
