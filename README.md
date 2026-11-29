@@ -2,7 +2,7 @@
 
 Event Hive is a backend server for managing events and ticket bookings, built with Express 5, TypeScript, and PostgreSQL (`pg`). Organizers can create, update, and delete events, while attendees (and organizers) can browse events, book tickets, and cancel bookings.
 
-- **Live Deployment:** 
+- **Live Deployment:** [event-hive-sazidul.vercel.app](https://event-hive-sazidul.vercel.app/)
 - **Interview Video:** 
 
 ---
